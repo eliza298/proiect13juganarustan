@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineScope — Recomandări de Film</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    
+       /*CSS - Juganaru Eliza
+       Responsabilitate: variabile globale, layout general,
+       sectiunea hero, bara de cautare, istoric cautari*/
+    
+    /* Reset global: elimina marginile si padding-ul implicit din browser */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Variabile CSS: paleta de culori dark-cinema si fonturile proiectului */
+    :root {
+      --bg:        #080b12;
+      --bg2:       #0e1320;
+      --bg3:       #131928;
+      --card:      #111827;
+      --border:    rgba(255,255,255,0.07);
+      --border2:   rgba(255,255,255,0.12);
+      --accent:    #e8b84b;
+      --accent2:   #f5d07a;
+      --red:       #e84b4b;
+      --green:     #4bcea8;
+      --text:      #f0f2f7;
+      --muted:     #8891a6;
+      --subtle:    #4a5162;
+      --font-head: 'Bebas Neue', sans-serif;
+      --font-body: 'Outfit', sans-serif;
+      --radius:    14px;
+      --radius-sm: 8px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Canvas fixat in fundal pentru animatia de particule */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Efect de granulatie suprapus peste fundal pentru profunzime vizuala */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.4;
+    }
+
+    /* ── Layout ── */
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    /* Sectiunea hero: titlul principal cu animatie de intrare slide-down */
+    .hero {
+      text-align: center;
+      margin-bottom: 3.5rem;
+      animation: slideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .hero h1 {
+      font-family: var(--font-head);
+      font-size: clamp(4rem, 12vw, 7rem);
+      letter-spacing: 6px;
+      line-height: 1;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+
+    .hero-sub {
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 300;
+      letter-spacing: 0.5px;
+    }
+
+    /* Bara de cautare: input text + buton cu tranzitii hover si focus */
+    .search-wrap {
+      display: flex;
+      gap: 10px;
+      max-width: 580px;
+      margin: 0 auto 1.5rem;
+      animation: slideUp 0.8s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .search-input-wrap {
+      flex: 1;
+      position: relative;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--subtle);
+      pointer-events: none;
+      font-size: 16px;
+    }
+
+    #search-input {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 14px 18px 14px 44px;
+      font-family: var(--font-body);
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #search-input::placeholder { color: var(--subtle); }
+
+    #search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(232,184,75,0.12);
+    }
+
+    #search-btn {
+      font-family: var(--font-head);
+      font-size: 18px;
+      letter-spacing: 2px;
+      padding: 0 28px;
+      background: var(--accent);
+      color: #080b12;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      white-space: nowrap;
+    }
+
+    #search-btn:hover {
+      background: var(--accent2);
+      box-shadow: 0 4px 20px rgba(232,184,75,0.35);
+      transform: translateY(-1px);
+    }
+
+    #search-btn:active { transform: translateY(0); }
+
+    #search-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Pastile de istoric: butoane rapide pentru cautarile anterioare */
+    .history-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      max-width: 580px;
+      margin: 0 auto 2.5rem;
+      min-height: 30px;
+      animation: fadeIn 0.6s 0.4s both;
+    }
+
+    .history-label {
+      font-size: 12px;
+      color: var(--subtle);
+      align-self: center;
+    }
+
+    .history-pill {
+      font-size: 12px;
+      font-family: var(--font-body);
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .history-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    
+       /*CSS - Stan Teodor
+       Responsabilitate: cardul filmului, bare de rating animate,
+       sectiunea verdict, spinner de incarcare, animatii keyframes*/
+   
+
+    /* Zona de status: afiseaza mesaje de incarcare sau erori */
+    #status {
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      padding: 1rem;
+    }
+
+    /* Cutie de eroare: afisata cand filmul nu este gasit sau API esueaza */
+    .error-box {
+      max-width: 580px;
+      margin: 0 auto;
+      background: rgba(232,75,75,0.1);
+      border: 1px solid rgba(232,75,75,0.3);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      text-align: center;
+      font-size: 14px;
+      color: #f08080;
+    }
+
+    /* Cardul filmului: ascuns initial, afisat dupa un raspuns API reusit */
+    #movie-result { display: none; }
+
+    .movie-outer {
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border2);
+      background: var(--card);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.03),
+        0 30px 80px rgba(0,0,0,0.6),
+        0 0 60px rgba(232,184,75,0.04);
+      animation: cardIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ── Hero area with backdrop ── */
+    .movie-hero {
+      position: relative;
+      display: flex;
+      gap: 0;
+      min-height: 320px;
+    }
+
+    .movie-backdrop {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center top;
+      filter: blur(40px) brightness(0.25);
+      transform: scale(1.1);
+      transition: opacity 0.5s;
+    }
+
+    .movie-poster-col {
+      position: relative;
+      z-index: 1;
+      flex-shrink: 0;
+      width: 200px;
+      padding: 1.5rem 0 1.5rem 1.5rem;
+    }
+
+    .poster-img-wrap {
+      width: 160px;
+      height: 240px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--border2);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+      position: relative;
+    }
+
+    .poster-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s;
+    }
+
+    .poster-img-wrap:hover img { transform: scale(1.04); }
+
+    .no-poster-box {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg3);
+      gap: 8px;
+      color: var(--subtle);
+      font-size: 13px;
+    }
+
+    .no-poster-box span:first-child { font-size: 36px; }
+
+    .movie-details-col {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      padding: 1.5rem 1.5rem 1.5rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .movie-title-main {
+      font-family: var(--font-head);
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      letter-spacing: 3px;
+      color: #fff;
+      line-height: 1.1;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid var(--border2);
+      color: var(--muted);
+    }
+
+    .badge-year { color: var(--accent); border-color: rgba(232,184,75,0.3); background: rgba(232,184,75,0.08); }
+    .badge-rated { color: #9b8fff; border-color: rgba(155,143,255,0.3); background: rgba(155,143,255,0.08); }
+
+    .plot-text {
+      font-size: 14px;
+      color: #a0a8ba;
+      line-height: 1.7;
+      font-weight: 300;
+      max-width: 520px;
+    }
+
+    .people-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .people-item { display: flex; flex-direction: column; gap: 2px; }
+    .people-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--subtle); }
+    .people-value { font-size: 13px; color: var(--muted); font-weight: 400; }
+
+    /* Sectiunea ratinguri: grid cu 3 bare animate (IMDb, Rotten Tomatoes, Metascore) */
+    .ratings-section {
+      padding: 1.25rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+    }
+
+    .rating-cell {
+      background: var(--card);
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rating-source {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--subtle);
+      font-weight: 500;
+    }
+
+    .rating-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rating-bar-bg {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .rating-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+      width: 0;
+    }
+
+    .rating-bar-fill.high { background: var(--green); }
+    .rating-bar-fill.mid  { background: var(--accent); }
+    .rating-bar-fill.low  { background: var(--red); }
+
+    .rating-num {
+      font-size: 16px;
+      font-weight: 600;
+      min-width: 48px;
+      text-align: right;
+      color: var(--text);
+    }
+
+    .rating-num.high { color: var(--green); }
+    .rating-num.mid  { color: var(--accent); }
+    .rating-num.low  { color: var(--red); }
+
+    /* Verdict: culoare si mesaj diferit in functie de scorul Rotten Tomatoes
+       - verde (watch) daca RT > 80%
+       - rosu (avoid) daca RT < 50%
+       - neutru altfel */
+    .verdict-section {
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .verdict-section::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    .verdict-section.watch::before { background: linear-gradient(90deg, rgba(75,206,168,0.08) 0%, transparent 60%); opacity: 1; }
+    .verdict-section.avoid::before { background: linear-gradient(90deg, rgba(232,75,75,0.08) 0%, transparent 60%); opacity: 1; }
+    .verdict-section.neutral::before { background: linear-gradient(90deg, rgba(232,184,75,0.06) 0%, transparent 60%); opacity: 1; }
+
+    .verdict-icon-big {
+      font-size: 2.5rem;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 0 12px currentColor);
+    }
+
+    .verdict-body { position: relative; z-index: 1; }
+
+    .verdict-headline {
+      font-family: var(--font-head);
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+
+    .verdict-section.watch  .verdict-headline { color: var(--green); }
+    .verdict-section.avoid  .verdict-headline { color: var(--red); }
+    .verdict-section.neutral .verdict-headline { color: var(--accent); }
+
+    .verdict-sub {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    .cache-note {
+      text-align: center;
+      font-size: 11px;
+      color: var(--subtle);
+      margin-top: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .cache-note span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* ── Loading spinner ── */
+    .spinner-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 3rem;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .spinner-text {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    /* ── Animations ── */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* ── API Key Banner ── */
+    .apikey-banner {
+      max-width: 580px;
+      margin: 0 auto 1.5rem;
+      background: rgba(232,184,75,0.06);
+      border: 1px solid rgba(232,184,75,0.25);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideUp 0.5s 0.3s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    .apikey-banner.hidden { display: none; }
+
+    .apikey-icon { font-size: 16px; flex-shrink: 0; }
+
+    .apikey-text { flex: 1; }
+    .apikey-text strong { font-size: 13px; color: var(--accent); display: block; margin-bottom: 2px; }
+    .apikey-text span   { font-size: 12px; color: var(--muted); }
+
+    .apikey-input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .apikey-input-row input {
+      flex: 1;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      font-family: monospace;
+    }
+
+    .apikey-input-row input:focus { border-color: var(--accent); }
+
+    .apikey-input-row button {
+      font-family: var(--font-head);
+      font-size: 14px;
+      letter-spacing: 1px;
+      padding: 0 14px;
+      background: var(--accent);
+      color: #080b12;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .apikey-input-row button:hover { opacity: 0.85; }
+
+    .apikey-saved {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--green);
+    }
+
+    .apikey-saved.visible { display: flex; }
+
+    /* ── Footer ── */
+    footer {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 2rem;
+      font-size: 11px;
+      color: var(--subtle);
+      letter-spacing: 1px;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .movie-hero { flex-direction: column; min-height: unset; }
+      .movie-poster-col { width: 100%; padding: 1.5rem 1.5rem 0; display: flex; justify-content: center; }
+      .poster-img-wrap { width: 130px; height: 195px; }
+      .movie-details-col { padding: 1rem 1.5rem 1.5rem; }
+      .ratings-section { grid-template-columns: 1fr; }
+      .search-wrap { flex-direction: column; }
+      #search-btn { padding: 14px; font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="container">
+
+  <!-- HERO -->
+  <header class="hero">
+    <p class="hero-eyebrow">✦ Descoperă cinematografia ✦</p>
+    <h1>CineScope</h1>
+    <p class="hero-sub">Găsește filmele care merită văzute — și evită-le pe cele care nu.</p>
+  </header>
+
+  <!-- SEARCH -->
+  <div class="search-wrap">
+    <div class="search-input-wrap">
+      <span class="search-icon">⌕</span>
+      <input id="search-input" type="text" placeholder="Ex: Inception, The Godfather, Oppenheimer..." autocomplete="off" />
+    </div>
+    <button id="search-btn">CAUTĂ</button>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history-wrap" id="history-wrap"></div>
+
+  <!-- API KEY BANNER -->
+  <div class="apikey-banner" id="apikey-banner">
+    <span class="apikey-icon">🔑</span>
+    <div class="apikey-text" style="width:100%">
+      <strong>Ai nevoie de un API Key gratuit</strong>
+      <span>Înregistrează-te pe <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" style="color:var(--accent)">omdbapi.com</a> → primești cheia pe email în câteva secunde</span>
+      <div class="apikey-input-row">
+        <input id="apikey-input" type="text" placeholder="Introdu cheia ta OMDb (ex: a1b2c3d4)" spellcheck="false" />
+        <button onclick="saveApiKey()">SALVEAZĂ</button>
+      </div>
+      <div class="apikey-saved" id="apikey-saved">✔ Cheie salvată — poți căuta acum!</div>
+    </div>
+  </div>
+
+  <!-- STATUS / ERROR / SPINNER -->
+  <div id="status"></div>
+
+  <!-- MOVIE RESULT -->
+  <div id="movie-result"></div>
+
+</div>
+
+<footer>
+  Proiect 13 — Recomandări de Film &nbsp;·&nbsp; Date furnizate de <a href="https://www.omdbapi.com" target="_blank">OMDb API</a>
+</footer>
+
+<script>
+/* 
+   JAVASCRIPT - Juganaru Eliza
+   Responsabilitate: animatia de particule (fundal),
+   modulul de cache cu expirare, istoricul cautarilor
+ */
+
+/* Animatie canvas: 120 de particule (stele) care se misca aleatoriu
+   si clipocesc - deseneaza pe elementul <canvas id="bg-canvas"> */
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function Particle() {
+    this.reset();
+  }
+
+  Particle.prototype.reset = function() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.r = Math.random() * 1.2 + 0.2;
+    this.speed = Math.random() * 0.3 + 0.05;
+    this.angle = Math.random() * Math.PI * 2;
+    this.opacity = Math.random() * 0.5 + 0.1;
+    this.twinkle = Math.random() * 0.02 + 0.005;
+    this.twinkleDir = 1;
+  };
+
+  Particle.prototype.update = function() {
+    this.x += Math.cos(this.angle) * this.speed;
+    this.y += Math.sin(this.angle) * this.speed;
+    this.opacity += this.twinkle * this.twinkleDir;
+    if (this.opacity > 0.6 || this.opacity < 0.05) this.twinkleDir *= -1;
+    if (this.x < -10 || this.x > W + 10 || this.y < -10 || this.y > H + 10) this.reset();
+  };
+
+  function init() {
+    resize();
+    particles = Array.from({ length: 120 }, () => new Particle());
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // subtle radial gradient
+    const grad = ctx.createRadialGradient(W * 0.5, H * 0.3, 0, W * 0.5, H * 0.3, W * 0.8);
+    grad.addColorStop(0, 'rgba(232,184,75,0.015)');
+    grad.addColorStop(0.5, 'rgba(30,50,100,0.03)');
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    particles.forEach(p => {
+      p.update();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(200,210,255,${p.opacity})`;
+      ctx.fill();
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  init();
+  draw();
+})();
+
+/* Modul Cache: salveaza rezultatele API in localStorage cu timestamp.
+   Datele expira dupa CACHE_TTL (10 minute) - la urmatoarea cautare
+   a aceluiasi film se returneaza datele local fara apel API */
+const CACHE_TTL = 10 * 60 * 1000; // durata de viata a cache-ului: 10 minute in milisecunde
+
+const Cache = {
+  key: t => 'cinescope_' + t.toLowerCase().trim(),
+  get(title) {
+    try {
+      const raw = localStorage.getItem(this.key(title));
+      if (!raw) return null;
+      const { ts, data } = JSON.parse(raw);
+      if (Date.now() - ts > CACHE_TTL) { localStorage.removeItem(this.key(title)); return null; }
+      return data;
+    } catch { return null; }
+  },
+  set(title, data) {
+    try { localStorage.setItem(this.key(title), JSON.stringify({ ts: Date.now(), data })); } catch {}
+  }
+};
+
+/* Modul History: pastreaza ultimele 7 cautari in localStorage
+   si le afiseaza ca butoane rapide sub bara de cautare */
+const History = {
+  get() { try { return JSON.parse(localStorage.getItem('cinescope_history') || '[]'); } catch { return []; } },
+  add(t) {
+    const h = this.get().filter(x => x.toLowerCase() !== t.toLowerCase());
+    h.unshift(t);
+    try { localStorage.setItem('cinescope_history', JSON.stringify(h.slice(0, 7))); } catch {}
+  }
+};
+
+/* Randeaza istoricul: construieste dinamic butoanele (pills)
+   cu titlurile cautate anterior si le insereaza in DOM */
+function renderHistory() {
+  const h = History.get();
+  const wrap = document.getElementById('history-wrap');
+  if (!h.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `<span class="history-label">Recente:</span>` +
+    h.map(t => `<button class="history-pill" onclick="triggerSearch('${t.replace(/'/g, "\\'")}')">${t}</button>`).join('');
+}
+
+/* 
+   JAVASCRIPT - Stan Teodor
+   Responsabilitate: apeluri API catre OMDb, randarea cardului
+   de film, logica de cautare principala, gestionarea erorilor
+ */
+
+/* Cheia API pentru OMDb - folosita pentru autentificarea cererilor HTTP */
+const API_KEY = 'b0376e10'; // OMDb API key
+
+/* getApiKey: returneaza cheia salvata de utilizator din localStorage,
+   sau cheia implicita daca nu a fost salvata nicio cheie custom */
+function getApiKey() {
+  return localStorage.getItem('cinescope_apikey') || API_KEY;
+}
+
+function saveApiKey() {
+  const val = document.getElementById('apikey-input').value.trim();
+  if (!val) return;
+  localStorage.setItem('cinescope_apikey', val);
+  document.getElementById('apikey-saved').classList.add('visible');
+  document.getElementById('apikey-input').value = '';
+  setTimeout(() => {
+    document.getElementById('apikey-banner').classList.add('hidden');
+  }, 1500);
+}
+
+function checkApiKeyBanner() {
+  const saved = localStorage.getItem('cinescope_apikey');
+  if (saved) document.getElementById('apikey-banner').classList.add('hidden');
+}
+
+/* fetchMovie: trimite cerere HTTP GET catre OMDb API cu titlul filmului.
+   Arunca eroare daca raspunsul nu este ok sau filmul nu a fost gasit */
+async function fetchMovie(title) {
+  const url = `https://www.omdbapi.com/?t=${encodeURIComponent(title)}&apikey=${getApiKey()}&plot=full`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Eroare rețea');
+  const data = await res.json();
+  if (data.Response === 'False') throw new Error(data.Error || 'Film negăsit');
+  return data;
+}
+
+/* Functii de randare a cardului de film:
+   - getRtScore: extrage scorul Rotten Tomatoes din lista de ratinguri
+   - scoreClass: returneaza clasa CSS (high/mid/low) in functie de procentaj
+   - renderMovie: construieste si insereaza HTML-ul complet al cardului */
+function getRtScore(movie) {
+  const r = movie.Ratings && movie.Ratings.find(x => x.Source === 'Rotten Tomatoes');
+  return r ? parseInt(r.Value) : null;
+}
+
+function scoreClass(pct) {
+  if (pct >= 70) return 'high';
+  if (pct >= 50) return 'mid';
+  return 'low';
+}
+
+function renderMovie(movie, fromCache) {
+  const result = document.getElementById('movie-result');
+  result.style.display = 'block';
+
+  const rt = getRtScore(movie);
+  const imdb = movie.imdbRating !== 'N/A' ? parseFloat(movie.imdbRating) : null;
+  const meta = movie.Metascore !== 'N/A' ? parseInt(movie.Metascore) : null;
+
+  const imdbPct = imdb !== null ? (imdb / 10) * 100 : null;
+
+  // Logica verdict: determina mesajul si culoarea in functie de scorul RT
+  let verdict = 'neutral', icon = '🎬', headline = 'Film de luat în considerare', sub = 'Datele de rating sunt limitate.';
+  if (rt !== null) {
+    if (rt > 80) {
+      verdict = 'watch'; icon = '✦';
+      headline = 'Vizionează-l acum!';
+      sub = `Scor Rotten Tomatoes: ${rt}% — publicul îl adoră. Nu rata această experiență cinematografică!`;
+    } else if (rt < 50) {
+      verdict = 'avoid'; icon = '✕';
+      headline = 'Evită cu orice preț!';
+      sub = `Scor Rotten Tomatoes: ${rt}% — dezamăgitor. Îți recomandăm să îți petreci timpul altfel.`;
+    } else {
+      verdict = 'neutral'; icon = '◈';
+      headline = 'Mediocru — la latitudinea ta';
+      sub = `Scor Rotten Tomatoes: ${rt}% — opinii împărțite. Poate merită dacă ești fan al genului.`;
+    }
+  }
+
+  // Poster: verifica daca API-ul a returnat o imagine valida pentru film
+  const hasPoster = movie.Poster && movie.Poster !== 'N/A';
+  const posterHTML = hasPoster
+    ? `<img src="${movie.Poster}" alt="Poster ${movie.Title}" loading="lazy" />`
+    : `<div class="no-poster-box"><span>🎥</span><span>No poster</span></div>`;
+
+  // Genuri: transforma sirul de genuri intr-o lista de badge-uri HTML
+  const genreBadges = movie.Genre !== 'N/A'
+    ? movie.Genre.split(', ').map(g => `<span class="badge">${g}</span>`).join('')
+    : '';
+
+  // ratingCell: genereaza HTML-ul pentru o bara de rating animata
+  function ratingCell(label, value, pct, cssClass) {
+    const fill = pct !== null ? pct : 0;
+    const cls = pct !== null ? scoreClass(pct) : '';
+    const display = value !== null ? (label === 'IMDb' ? value.toFixed(1) + '/10' : value + '%') : '—';
+    return `
+      <div class="rating-cell">
+        <div class="rating-source">${label}</div>
+        <div class="rating-bar-wrap">
+          <div class="rating-bar-bg"><div class="rating-bar-fill ${cls}" data-fill="${fill}"></div></div>
+          <span class="rating-num ${cls}">${display}</span>
+        </div>
+      </div>`;
+  }
+
+  result.innerHTML = `
+    <div class="movie-outer">
+      <div class="movie-hero">
+        ${hasPoster ? `<div class="movie-backdrop" style="background-image:url('${movie.Poster}')"></div>` : ''}
+        <div class="movie-poster-col">
+          <div class="poster-img-wrap">${posterHTML}</div>
+        </div>
+        <div class="movie-details-col">
+          <h2 class="movie-title-main">${movie.Title}</h2>
+          <div class="meta-row">
+            ${movie.Year !== 'N/A' ? `<span class="badge badge-year">${movie.Year}</span>` : ''}
+            ${movie.Rated !== 'N/A' ? `<span class="badge badge-rated">${movie.Rated}</span>` : ''}
+            ${movie.Runtime !== 'N/A' ? `<span class="badge">⏱ ${movie.Runtime}</span>` : ''}
+            ${movie.Country && movie.Country !== 'N/A' ? `<span class="badge">🌍 ${movie.Country.split(',')[0]}</span>` : ''}
+            ${genreBadges}
+          </div>
+          ${movie.Plot && movie.Plot !== 'N/A' ? `<p class="plot-text">${movie.Plot.length > 280 ? movie.Plot.substring(0, 280) + '...' : movie.Plot}</p>` : ''}
+          <div class="people-row">
+            ${movie.Director && movie.Director !== 'N/A' ? `<div class="people-item"><span class="people-label">Regizor</span><span class="people-value">${movie.Director}</span></div>` : ''}
+            ${movie.Actors && movie.Actors !== 'N/A' ? `<div class="people-item"><span class="people-label">Actori</span><span class="people-value">${movie.Actors.split(',').slice(0,2).join(',')}</span></div>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="ratings-section">
+        ${ratingCell('IMDb', imdb, imdbPct)}
+        ${ratingCell('Rotten Tomatoes', rt, rt)}
+        ${ratingCell('Metascore', meta, meta)}
+      </div>
+
+      <div class="verdict-section ${verdict}">
+        <div class="verdict-icon-big">${icon}</div>
+        <div class="verdict-body">
+          <div class="verdict-headline">${headline}</div>
+          <div class="verdict-sub">${sub}</div>
+        </div>
+      </div>
+    </div>
+    <p class="cache-note">
+      <span>${fromCache ? '⚡ Rezultat din cache local (expiră în 10 min)' : '🌐 Date preluate live de la OMDb API și salvate în cache'}</span>
+    </p>
+  `;
+
+  // Animeaza barele de rating dupa ce HTML-ul a fost inserat in DOM
+  // (width porneste de la 0 si se extinde la valoarea reala - efect vizual)
+  setTimeout(() => {
+    document.querySelectorAll('.rating-bar-fill').forEach(el => {
+      el.style.width = el.dataset.fill + '%';
+    });
+  }, 100);
+}
+
+/* triggerSearch: functia principala de cautare
+   1. Verifica daca titlul exista in cache
+   2. Daca DA - afiseaza din cache (fara apel API)
+   3. Daca NU - apeleaza fetchMovie, salveaza in cache, randeaza rezultatul
+   Gestioneaza si erorile (film negasit, cheie API invalida) */
+let isLoading = false;
+
+async function triggerSearch(title) {
+  title = title.trim();
+  if (!title || isLoading) return;
+
+  isLoading = true;
+  document.getElementById('search-input').value = title;
+  document.getElementById('search-btn').disabled = true;
+  document.getElementById('movie-result').style.display = 'none';
+  document.getElementById('status').innerHTML = `
+    <div class="spinner-wrap">
+      <div class="spinner"></div>
+      <span class="spinner-text">Se caută "${title}"...</span>
+    </div>`;
+
+  // Verifica cache-ul inainte de a face cerere la API
+  const cached = Cache.get(title);
+  if (cached) {
+    document.getElementById('status').innerHTML = '';
+    renderMovie(cached, true);
+    History.add(title);
+    renderHistory();
+    isLoading = false;
+    document.getElementById('search-btn').disabled = false;
+    return;
+  }
+
+  try {
+    const movie = await fetchMovie(title);
+    document.getElementById('status').innerHTML = '';
+    renderMovie(movie, false);
+    Cache.set(title, movie);
+    History.add(title);
+    renderHistory();
+  } catch (err) {
+    let msg = err.message;
+    if (msg === 'Movie not found!') msg = `Filmul "${title}" nu a fost găsit. Verificați titlul.`;
+    if (msg.toLowerCase().includes('invalid') || msg.toLowerCase().includes('key')) {
+      document.getElementById('apikey-banner').classList.remove('hidden');
+      msg = 'API key invalid. Introdu o cheie validă mai sus.';
+    }
+    document.getElementById('status').innerHTML = `<div class="error-box">✕ &nbsp; ${msg}</div>`;
+  }
+
+  isLoading = false;
+  document.getElementById('search-btn').disabled = false;
+}
+
+/* Evenimentele interfetei: click pe buton si tasta Enter
+   ambele declanseaza aceeasi functie triggerSearch */
+document.getElementById('search-btn').addEventListener('click', () => {
+  triggerSearch(document.getElementById('search-input').value);
+});
+
+document.getElementById('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') triggerSearch(document.getElementById('search-input').value);
+});
+
+// Initial render
+renderHistory();
+checkApiKeyBanner();
+triggerSearch('Inception');
+</script>
+</body>
+</html>
